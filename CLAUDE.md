@@ -9,9 +9,9 @@ Wordle word clouds reimplemented in C++20 → WebAssembly → WebGL2, by the
 original Wordle author. The original Java source lives at
 `/Users/jdf/wordle-master` for consultation — **reproduce outcomes, not
 idioms**. Live at https://mrfeinberg.com/words/ (via `./deploy`: the release
-dist is staged into the ~/mrfeinberg.com site repo at `words/`, committed there,
-then rsynced — the site repo is the versioned deploy artifact) and GitHub Pages
-(CI on push to `main`).
+dist is staged into the ~/projects/mrfeinberg.com site repo at `words/`,
+committed there, then rsynced — the site repo is the versioned deploy artifact)
+and GitHub Pages (CI on push to `main`).
 
 ## Commands
 
