@@ -13,6 +13,11 @@
        Safari). -->
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="icon" href="favicon.png" type="image/png" sizes="32x32">
+  <!-- PWA install: Chrome's "Install words…" puts a standalone-window
+       app in ~/Applications (or the mobile home screen). The manifest's
+       PNG icons are the favicon SVG re-rasterized at 192/512 by
+       tools/make-favicon.py. -->
+  <link rel="manifest" href="manifest.webmanifest">
   <!-- Link-preview snippet (Open Graph + Twitter Card): what Slack,
        iMessage, Mastodon, etc. render when someone shares the URL. The
        image URL must be absolute — scrapers don't resolve relative

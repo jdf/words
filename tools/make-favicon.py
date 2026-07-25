@@ -6,14 +6,23 @@ discovery green, #7ed99a), the lowercase Sexsmith 'w' centered in the
 same green — the glyph outline extracted straight from the shipped TTF,
 so the icon is the app's own lettering, not a lookalike.
 
+Also writes build/icon-{192,512}.svg — the same drawing with scaled
+width/height attributes (the viewBox stays 32x32, so geometry is
+identical) — as rasterization sources for the PWA manifest icons.
+
 fontTools is fetched into a private venv under build/ on first run; the
-system Python is never touched. The PNG fallback is rasterized from the
-SVG by tools/e2e-shot machinery's pinned Chrome:
+system Python is never touched. The PNG fallback and the PWA icons are
+rasterized from the SVGs by tools/e2e-shot machinery's pinned Chrome:
 
     python3 tools/make-favicon.py
     "$(tools/get-chrome.sh)" --headless --screenshot=web/favicon.png \
         --window-size=32,32 --default-background-color=00000000 \
         file://$PWD/web/favicon.svg
+    for s in 192 512; do
+      "$(tools/get-chrome.sh)" --headless --screenshot=web/icon-$s.png \
+          --window-size=$s,$s --default-background-color=00000000 \
+          file://$PWD/build/icon-$s.svg
+    done
 """
 
 import os
@@ -59,7 +68,8 @@ scale = min(22.0 / (xmax - xmin), 18.0 / (ymax - ymin))
 tx = SIZE / 2 - scale * (xmin + xmax) / 2
 ty = SIZE / 2 + scale * (ymin + ymax) / 2
 
-svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{SIZE}" height="{SIZE}" viewBox="0 0 {SIZE} {SIZE}">
+def svg_at(pixels):
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{pixels}" height="{pixels}" viewBox="0 0 {SIZE} {SIZE}">
   <rect x="0.5" y="0.5" width="{SIZE - 1}" height="{SIZE - 1}" rx="6"
         fill="#000" stroke="{GREEN}" stroke-width="1"/>
   <path transform="translate({tx:.3f} {ty:.3f}) scale({scale:.5f} -{scale:.5f})"
@@ -67,8 +77,13 @@ svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{SIZE}" height="{SIZE}"
 </svg>
 """
 
-out = os.path.join(ROOT, "web", "favicon.svg")
-with open(out, "w") as f:
-    f.write(svg)
-print(f"wrote {out} (glyph bbox {xmax - xmin:.0f}x{ymax - ymin:.0f} "
-      f"font units, scale {scale:.4f})")
+
+outputs = [(os.path.join(ROOT, "web", "favicon.svg"), SIZE)]
+outputs += [(os.path.join(ROOT, "build", f"icon-{s}.svg"), s)
+            for s in (192, 512)]
+for out, pixels in outputs:
+    with open(out, "w") as f:
+        f.write(svg_at(pixels))
+    print(f"wrote {out} ({pixels}px)")
+print(f"glyph bbox {xmax - xmin:.0f}x{ymax - ymin:.0f} font units, "
+      f"scale {scale:.4f}")
