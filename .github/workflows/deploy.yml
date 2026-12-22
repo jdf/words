@@ -49,6 +49,11 @@ jobs:
         env:
           VCPKG_BINARY_SOURCES: clear;x-gha,readwrite
 
+      - name: Check Clipper2 header without transitive libc++ includes
+        run: |
+          echo '#include <clipper2/clipper.core.h>' | em++ -std=c++17 -D_LIBCPP_REMOVE_TRANSITIVE_INCLUDES \
+            -Ibuild/wasm-release/vcpkg_installed/wasm32-emscripten/include -x c++ -fsyntax-only -
+
       - name: Build
         run: cmake --build --preset wasm-release
 
