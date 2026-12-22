@@ -378,6 +378,19 @@
     /* Top-of-menu action (Use My Font…): separated from the value list
        below it, like dd-random above it. */
     .dd-action { border-bottom: 1px solid #333 !important; border-radius: 0; margin-bottom: 4px; }
+    #player-controls { display: none; }
+    .player #status { display: none; }
+    body.player { background: #000 url(player-poster.png) center / contain no-repeat; }
+    .player:not(.player-ready) #canvas { opacity: 0; }
+    .player #player-controls { display: block; position: fixed; inset: 0; }
+    #player-shuffle { position: absolute; inset: 0; width: 100%; border: 0;
+      background: transparent; cursor: pointer; touch-action: pan-y; }
+    #player-shuffle span, #player-editor { position: absolute; bottom: 6px;
+      padding: 5px 9px; color: white; background: #18181de8; border-radius: 4px;
+      font: 13px/1.4 system-ui, sans-serif; }
+    #player-shuffle span { left: 6px; }
+    #player-editor { right: 6px; text-decoration: none; }
+    #player-shuffle:focus-visible { outline-offset: -3px; }
     /* Phone in portrait: controls become a top bar — 🔄/↩/↪ icon-only
        and pinned left, the rest a horizontally scrolling strip; menus
        pop down below the bar (see positionMenuPanel in app.js). Last in
@@ -736,6 +749,10 @@
     </div>
   </dialog>
   <canvas id="canvas"></canvas>
+  <div id="player-controls">
+    <button id="player-shuffle" type="button" disabled><span>Shuffle</span></button>
+    <a id="player-editor" href="./" target="_blank" rel="noopener">Open in Words ↗</a>
+  </div>
   <div id="status">loading…</div>
   <div id="progress"></div>
   <script src="build-info.js"></script>

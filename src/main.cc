@@ -264,6 +264,9 @@ words::Scene buildScene(const std::string& fontPath) {
     options.aspect =
         static_cast<double>(g_app->width) / static_cast<double>(g_app->height);
   }
+  // A shared player cloud keeps its layout in a differently shaped editor.
+  const double aspect = std::strtod(urlParam("aspect").c_str(), nullptr);
+  if (aspect >= 0.1 && aspect <= 10.0) options.aspect = aspect;
   options.progress = postProgress;
   std::string fontLabel = words::fontFamilyName(fontPath);
   if (fontLabel.empty()) fontLabel = fontPath;

@@ -40,3 +40,4 @@ for _ in $(seq 1 50); do
 done
 
 node tools/e2e-ui.mjs "$CHROME" "http://localhost:$PORT/"
+node tools/e2e-player.mjs "$CHROME" "http://localhost:$PORT/"

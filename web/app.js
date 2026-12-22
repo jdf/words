@@ -20,7 +20,16 @@ const params = new URLSearchParams(location.search);
 
 // The toolbar is on by default; tests (and anyone wanting a bare canvas)
 // pass ?no-ui. ?ui is still accepted as a no-op.
-const showUi = !params.has('no-ui');
+const player = params.has('player');
+const showUi = !player && !params.has('no-ui');
+const shuffle = document.getElementById('player-shuffle');
+const editor = document.getElementById('player-editor');
+if (player) {
+  document.body.classList.add('player');
+  // The original 1200 x 630 card used the engine's old 1.6 world aspect.
+  // Preserve that world independently of the player or editor viewport.
+  params.set('aspect', '1.6');
+}
 
 // Show the sidebar before measuring the canvas: it takes layout space,
 // and the OffscreenCanvas is sized from the measurement below. The
@@ -228,6 +237,10 @@ function bootDimension(dim) {
   const raw = params.get(dim);
   const decode = dim === 'palette' ? tokenToPalette : (x) => x;
   if (raw === null) {
+    if (player) {
+      const value = dim === 'palette' ? 'yramirp' : LEGACY_DEFAULTS[dim];
+      return { mode: 'random', value };
+    }
     return showUi
         ? { mode: 'random', value: FIRST_CLOUD[dim] || pick(POOLS[dim]) }
         : { mode: 'fixed', value: LEGACY_DEFAULTS[dim] };
@@ -285,6 +298,8 @@ for (const dim of ['font', 'orientation', 'placement', 'palette']) {
 // values, while the feedback repro URL records mode as well.
 function specUrl(forEngine) {
   const url = new URL(location);
+  url.searchParams.delete('player');
+  if (player) url.searchParams.set('aspect', params.get('aspect'));
   url.searchParams.set('seed', spec.seed);
   url.searchParams.set('max', spec.maxWords);
   url.searchParams.set('variance', spec.variance);
@@ -356,7 +371,7 @@ worker.postMessage(
     {
       type: 'init',
       canvas: offscreen,
-      search: showUi ? specUrl(true).search : location.search,
+      search: (showUi || player) ? specUrl(true).search : location.search,
       lazyFiles,
       corpus,
       build: BUILD.id,
@@ -390,7 +405,7 @@ const specMsg = (s) => ({
 // resolved values, so the engine's first cloud IS this spec — without
 // the priming, the first color-only change (a variance nudge, a palette
 // pick) couldn't prove itself recolorable and paid a full rebuild.
-let lastSentMsg = showUi ? JSON.stringify(specMsg(spec)) : null;
+let lastSentMsg = (showUi || player) ? JSON.stringify(specMsg(spec)) : null;
 const sendSpec = (s) => {
   const msg = specMsg(s);
   if (s.text !== '' && s.text !== stagedText) {
@@ -489,6 +504,11 @@ worker.onmessage = (e) => {
     progress.style.width = (100 * frac).toFixed(1) + '%';
   } else if (m.type === 'idle') {
     busy = false;
+    if (player) {
+      editor.href = specUrl().href;
+      shuffle.disabled = false;
+      document.body.classList.add('player-ready');
+    }
     // The e2e harness (tools/e2e-shot.mjs) waits on this before taking
     // its screenshot. Set it directly: deferring via rAF starves in
     // headless (no frames, no rAF), and the capture itself forces a
@@ -1670,6 +1690,25 @@ paletteDialog.addEventListener('close', palRestoreIfPreviewed);
 
 // ----- wiring.
 
+// Both the editor and the player reroll only the unlocked dimensions.
+function generate() {
+  const after = { ...spec, seed: randomSeed() };
+  for (const dim of ['font', 'orientation', 'placement', 'palette']) {
+    if (spec[dim + 'Mode'] === 'random') after[dim] = pick(POOLS[dim]);
+  }
+  if (player) {
+    shuffle.disabled = true;
+    Object.assign(spec, after);
+    submitSpec();
+  } else {
+    apply({ label: 'Generate', before: { ...spec }, after });
+  }
+}
+if (player) {
+  editor.href = specUrl().href;
+  shuffle.addEventListener('click', generate);
+}
+
 if (showUi) {
   for (const menuName of Object.keys(MENUS)) buildMenu(menuName);
   refreshUi();
@@ -1678,15 +1717,7 @@ if (showUi) {
     if (e.key === 'Escape') closeMenus();
   });
 
-  // Generate: a fresh seed, plus new rolls for every unlocked dimension.
-  generateBtn.addEventListener('click', () => {
-    const after = { ...spec, seed: randomSeed() };
-    for (const menuName of Object.keys(MENUS)) {
-      const dim = MENUS[menuName].dim || menuName;
-      if (spec[dim + 'Mode'] === 'random') after[dim] = pick(POOLS[dim]);
-    }
-    apply({ label: 'Generate', before: { ...spec }, after });
-  });
+  generateBtn.addEventListener('click', generate);
   undoBtn.addEventListener('click', undo);
   redoBtn.addEventListener('click', redo);
 
